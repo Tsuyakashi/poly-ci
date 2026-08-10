@@ -2,6 +2,7 @@
 (set -o posix; [ -f /usr/bin/dos2unix ] || (sudo apt-get update &>/dev/null && sudo apt-get install -y dos2unix &>/dev/null)) && dos2unix "$0"
 
 RUNNER_IP="${RUNNER_IP:-192.168.56.10}"
+RUNNER_USER="${RUNNER_USER:-vagrant}"
 
 # Install Docker
 echo "Installing docker"
@@ -10,7 +11,7 @@ if ! command -v docker &> /dev/null; then
         && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io &>/dev/null
 fi
 
-sudo usermod -aG docker vagrant
+sudo usermod -aG docker $RUNNER_USER
 
 echo "Installing and starting gitlab runner"
 # Download the binary for your system
@@ -39,7 +40,7 @@ sudo gitlab-runner register \
     --executor "docker" \
     --docker-image "docker:24.0.9" \
     --docker-volumes "/var/run/docker.sock:/var/run/docker.sock" \
-    --description "vagrant-linux-docker-builder"
+    --description "$RUNNER_USER-linux-docker-builder"
 
 
 # GitHub runner
@@ -56,21 +57,21 @@ fi
 
 RUNNER_VERSION=$(curl -s https://api.github.com/repos/actions/runner/releases/latest \
     | grep '"tag_name"' | sed 's/.*"v\([^"]*\)".*/\1/')
-mkdir -p /home/vagrant/actions-runner
+mkdir -p /home/$RUNNER_USER/actions-runner
 curl -sL "https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/actions-runner-linux-x64-${RUNNER_VERSION}.tar.gz" \
-    | tar xz -C /home/vagrant/actions-runner
-sudo chown -R vagrant:vagrant /home/vagrant/actions-runner
+    | tar xz -C /home/$RUNNER_USER/actions-runner
+sudo chown -R $RUNNER_USER:$RUNNER_USER /home/$RUNNER_USER/actions-runner
 
 if [ -n "$GITHUB_RUNNER_TOKEN" ]; then
-    if sudo -u vagrant /home/vagrant/actions-runner/config.sh \
+    if sudo -u $RUNNER_USER /home/$RUNNER_USER/actions-runner/config.sh \
         --url "https://github.com/$GITHUB_REPO" \
         --token "$GITHUB_RUNNER_TOKEN" \
-        --name "vagrant-linux" \
+        --name "$RUNNER_USER-linux" \
         --labels "linux,self-hosted" \
         --unattended \
         --replace; then
-        sudo bash -c 'cd /home/vagrant/actions-runner && ./svc.sh install vagrant'
-        sudo bash -c 'cd /home/vagrant/actions-runner && ./svc.sh start'
+        sudo bash -c "cd /home/$RUNNER_USER/actions-runner && ./svc.sh install $RUNNER_USER"
+        sudo bash -c "cd /home/$RUNNER_USER/actions-runner && ./svc.sh start"
         echo "GitHub Actions runner started"
     else
         echo "WARNING: config.sh failed" >&2
