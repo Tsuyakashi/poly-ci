@@ -1,6 +1,8 @@
 #!/bin/bash
 (set -o posix; [ -f /usr/bin/dos2unix ] || (sudo apt-get update &>/dev/null && sudo apt-get install -y dos2unix &>/dev/null)) && dos2unix "$0"
 
+RUNNER_IP="${RUNNER_IP:-192.168.56.10}"
+
 # Install Docker
 echo "Installing docker"
 if ! command -v docker &> /dev/null; then
@@ -109,7 +111,7 @@ sudo docker run -d \
 
 sudo tee /etc/docker/daemon.json > /dev/null <<EOF
 {
-  "insecure-registries": ["192.168.56.10:5000"]
+  "insecure-registries": ["$RUNNER_IP:5000"]
 }
 EOF
 sudo systemctl restart docker
@@ -165,7 +167,7 @@ sudo tee /var/lib/jenkins/jenkins.model.JenkinsLocationConfiguration.xml > /dev/
 <?xml version='1.1' encoding='UTF-8'?>
 <jenkins.model.JenkinsLocationConfiguration>
   <adminAddress>address not configured yet &lt;nobody@nowhere&gt;</adminAddress>
-  <jenkinsUrl>http://192.168.56.10:8080/</jenkinsUrl>
+  <jenkinsUrl>http://$RUNNER_IP:8080/</jenkinsUrl>
 </jenkins.model.JenkinsLocationConfiguration>
 XML
 
